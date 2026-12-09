@@ -606,34 +606,20 @@ html.embed #throw { height: clamp(44px, 16vh, 60px); }
   });
 
   /* ---------- 실시간 연결: 무료 공개 MQTT 중계 (가입 없음) ---------- */
-  // 주소의 ?t=번호 로 테이블(방)을 나눔. 같은 번호끼리만 주사위가 보임
-  /* ---------- 방 나누기 ----------
-     페스타 테이블: 주소 ?t=1, ?t=2, ?t=3 → 같은 번호끼리 함께 봐요
-     언제든 놀이: 주소에 번호가 없으면(또는 페스타가 끝나면) 이 폰만의 새 방이 생겨요.
-                 같이 놀 폰은 화면의 '함께할 폰 연결하기' QR로만 들어올 수 있어요 */
-  var FESTA_LAST_DAY = "2026-11-28"; // 페스타 마지막 날. "2026-12-05" 처럼 적으면, 그 다음 날부터 테이블 QR도 언제든 놀이로 열려요
+  /* 언제든 놀이: 주소에 ?r=방이름 이 없으면 이 폰만의 새 방이 생겨요.
+     같이 놀 폰은 화면의 '함께할 폰 연결하기' QR로만 들어올 수 있어요 */
   var params = new URLSearchParams(location.search);
-  if (EMBED) params = new URLSearchParams("t=embed-local");
-  var todayKST = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  var festaOver = !!FESTA_LAST_DAY && todayKST > FESTA_LAST_DAY;
-  var room = (params.get("r") || "").replace(/[^0-9a-z]/g, "").slice(0, 16);
-  var table = (params.get("t") || "").replace(/[^0-9a-zA-Z_-]/g, "").slice(0, 12);
-  if (!room && (!table || festaOver)) {
+  var room = (params.get("r") || "").toLowerCase().replace(/[^0-9a-z]/g, "").slice(0, 16); // 대문자로 적어도 같은 방
+  if (!room) {
     var ABC = "abcdefghjkmnpqrstuvwxyz23456789", bytes = new Uint8Array(10);
     try { crypto.getRandomValues(bytes); } catch (e) { for (var bi = 0; bi < 10; bi++) bytes[bi] = Math.floor(Math.random() * 256); }
     for (var ci = 0; ci < 10; ci++) room += ABC[bytes[ci] % ABC.length];
-    try { window.history.replaceState(null, "", location.pathname + "?r=" + room); } catch (e) {}
+    if (!EMBED) { try { window.history.replaceState(null, "", location.pathname + "?r=" + room); } catch (e) {} }
   }
   var tableEl = document.getElementById("table");
-  var BASE;
-  if (room) {
-    BASE = "jjakkung-dice/v1/r-" + room + "/";
-    tableEl.innerHTML = '<span class="anyname">언제든 놀이</span> <button type="button" id="invite" class="invite">함께할 폰 연결하기</button>';
-    setupInvite(location.origin + location.pathname + "?r=" + room);
-  } else {
-    BASE = "jjakkung-dice/v1/" + table + "/";
-    tableEl.textContent = table + "번 테이블";
-  }
+  var BASE = "jjakkung-dice/v1/r-" + room + "/";
+  tableEl.innerHTML = '<span class="anyname">언제든 놀이</span> <button type="button" id="invite" class="invite">함께할 폰 연결하기</button>';
+  setupInvite(location.origin + location.pathname + "?r=" + room);
   function setupInvite(link) {
     var box = document.getElementById("invitebox");
     document.getElementById("invite").addEventListener("click", function () {
